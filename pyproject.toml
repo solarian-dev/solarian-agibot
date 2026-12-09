@@ -1,0 +1,36 @@
+[project]
+name = "solarian-agibot"
+version = "0.1.0"
+description = "What the Agibot humanoids (X2, A3) share in Solarian: the walking base, walk, gesture and body-language skills"
+authors = [
+    {name = "Raul Garreta", email = "raul@solarian.dev"}
+]
+readme = "README.md"
+license = {text = "Apache-2.0"}
+classifiers = ["License :: OSI Approved :: Apache Software License"]
+requires-python = ">=3.10"
+dependencies = [
+    "solarian>=0.10.0",
+    "solarian-voice>=0.1.0",
+    "numpy",
+]
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+# Build only the plugin package. This disables setuptools flat-layout
+# auto-discovery, which otherwise fails when the plugin root also contains
+# non-package directories such as `assets/`, `tests/`, or `docs/`.
+[tool.setuptools.packages.find]
+include = ["solarian_agibot*"]
+
+# `solarian agent sync` adds agent/AGENTS.md and agent/skills to each project's agent files.
+[tool.setuptools.package-data]
+solarian_agibot = ["skills/*.yaml", "agent/*.md", "agent/skills/*/*"]
+
+[project.entry-points."solarian.skills"]
+drive = "solarian_agibot.skills.drive:DriveSkill"
+walk = "solarian_agibot.skills.walk:WalkSkill"
+gesture = "solarian_agibot.skills.gesture:GestureSkill"
+body_language = "solarian_agibot.skills.body_language:BodyLanguageSkill"

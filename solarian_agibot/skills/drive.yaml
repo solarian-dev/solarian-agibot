@@ -1,0 +1,9 @@
+# Bundled defaults for DriveSkill; a project overrides any of them in
+# conf/skills/drive.yaml.
+
+frequency: 20
+# Twist a held key asks for: m/s forward and sideways, rad/s turning. The
+# base's own limits cap them again.
+forward_speed: 0.3
+lateral_speed: 0.15
+turn_speed: 0.5

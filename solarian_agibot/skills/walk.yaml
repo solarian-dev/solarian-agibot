@@ -1,0 +1,17 @@
+# Bundled defaults for WalkSkill; a project overrides any of them in
+# conf/skills/walk.yaml.
+
+frequency: 20
+# Largest goal one call takes. A planner's walk is a few steps; a longer one
+# is a mistake to bound.
+max_distance_m: 1.5
+max_turn_deg: 180.0
+# Cruise speeds, m/s and rad/s. The base's own limits cap them again.
+speed: 0.25
+turn_speed: 0.5
+# Done when this close to the goal.
+position_tolerance_m: 0.03
+angle_tolerance_deg: 3.0
+# Proportional gains: m/s per m and rad/s per rad of error left.
+kp_linear: 1.2
+kp_angular: 1.5

@@ -1,0 +1,9 @@
+# Bundled defaults for GestureSkill. Gestures are joint values of one robot,
+# so they live in the project's conf/skills/gesture.yaml, which the robot's
+# plugin seeds.
+
+frequency: 20
+# Joint speed (rad/s) of each keyframe's move. Leave unset to use the arm's
+# default_joint_speed.
+speed: 1.5
+gestures: {}
