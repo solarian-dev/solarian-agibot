@@ -4,6 +4,10 @@
 
 frequency: 20
 # Joint speed (rad/s) of each keyframe's move. Leave unset to use the arm's
-# default_joint_speed.
+# default_joint_speed. A gesture's own `speed` overrides it. The module caps
+# it at its max_joint_speed.
+#
+# A gesture with a `description` is offered to the agent; one without (a
+# variant, or one body language plays while talking) is only played by name.
 speed: 1.5
 gestures: {}

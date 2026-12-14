@@ -54,6 +54,10 @@ def clock(bundled_skill_config, monkeypatch):
 
 @pytest.fixture
 def skill(clock):
+    return build()
+
+
+def build():
     base = Base()
     skill = BodyLanguageSkill(
         params={"voice": "voice", "odometry": "base"},
@@ -74,6 +78,11 @@ def step(skill, clock, seconds=0.0, events=()):
     skill.events = list(events)
     action = skill.control_step(0.02)
     return {} if action is None else dict(action.data)
+
+
+def wait(skill, clock, seconds):
+    for _ in range(round(seconds / 0.1)):
+        step(skill, clock, 0.1)
 
 
 def test_it_claims_no_module_so_it_preempts_nothing(skill):
@@ -204,3 +213,141 @@ def test_an_interruption_drops_the_gestures_for_words_not_said(skill, clock):
     moves = step(skill, clock, 0.6)
 
     assert set(moves) == {"right_arm", "left_arm"}, "a listening gesture is not the robot's words"
+
+
+VARIANT_GESTURES = GESTURES + """
+  point_right:
+    keyframes:
+      - {duration_s: 0.5, right_arm: {elbow: 11.0}}
+  point_left:
+    keyframes:
+      - {duration_s: 0.5, left_arm: {elbow: 22.0}}
+  point_both:
+    keyframes:
+      - {duration_s: 0.5, right_arm: {elbow: 33.0}, left_arm: {elbow: 33.0}}
+  talk:
+    keyframes:
+      - {duration_s: 1.0, head: {yaw: 5.0}}
+      - {duration_s: 1.0, head: {yaw: 0.0}}
+"""
+
+
+@pytest.fixture
+def configure(bundled_skill_config, clock):
+    def configure(body_language):
+        (bundled_skill_config / "gesture.yaml").write_text(VARIANT_GESTURES, encoding="utf-8")
+        (bundled_skill_config / "body_language.yaml").write_text(body_language, encoding="utf-8")
+        return build()
+
+    return configure
+
+
+def test_a_variant_moves_only_its_own_modules_and_never_twice_in_a_row(configure, clock):
+    skill = configure("""
+gestures:
+  point: {modules: [right_arm, left_arm], variants: [point_right, point_left]}
+""")
+    played = []
+    for _ in range(6):
+        wait(skill, clock, 3.0)
+        moves = step(skill, clock, events=[gesture("point", clock.t)])
+        assert len(moves) == 1
+        played.append(next(iter(moves)))
+
+    assert all(a != b for a, b in zip(played, played[1:]))
+
+
+def test_a_variant_with_all_its_modules_free_wins(configure, clock):
+    skill = configure("""
+gestures:
+  point: {modules: [right_arm, left_arm], variants: [point_both, point_left]}
+""")
+    skill.held_modules = {"right_arm"}
+
+    moves = step(skill, clock, events=[gesture("point", clock.t)])
+
+    assert moves == {"left_arm": moves["left_arm"]}
+    assert moves["left_arm"]["data"] == {"elbow": {"value": 22.0}}
+
+
+def test_a_variant_can_play_a_gesture_on_some_of_its_modules(configure, clock):
+    skill = configure("""
+gestures:
+  explain:
+    modules: [right_arm, left_arm]
+    variants: [{gesture: explain, modules: [right_arm]}, {gesture: explain, modules: [left_arm]}]
+""")
+    played = []
+    for _ in range(4):
+        wait(skill, clock, 5.0)
+        moves = step(skill, clock, events=[gesture("explain", clock.t)])
+        assert len(moves) == 1
+        played.append(next(iter(moves)))
+
+    assert played in (["right_arm", "left_arm"] * 2, ["left_arm", "right_arm"] * 2)
+
+
+def test_each_module_rests_its_own_gap(configure, clock):
+    skill = configure("""
+gestures:
+  nod: {modules: [head]}
+  point: {modules: [right_arm], variants: [point_right]}
+gap_s: {head: 0.5, right_arm: 2.0}
+""")
+    step(skill, clock, events=[gesture("nod", clock.t), gesture("point", clock.t)])
+    step(skill, clock, 0.4)
+    step(skill, clock, 0.4)
+
+    moves = step(skill, clock, 0.6, events=[gesture("nod", clock.t), gesture("point", clock.t)])
+
+    assert set(moves) == {"head"}
+
+
+IDLE = """
+gestures:
+  nod: {modules: [head]}
+gap_s: 2.0
+while_speaking: {modules: [head], gestures: [talk], interval_s: [0.1, 0.1]}
+"""
+
+
+def test_the_head_moves_by_itself_only_while_the_robot_talks(configure, clock):
+    skill = configure(IDLE)
+    for _ in range(10):
+        assert step(skill, clock, 0.1) == {}
+
+    step(skill, clock, events=[speaking(True)])
+    assert step(skill, clock, 0.1)["head"]["data"] == {"yaw": {"value": 5.0}}
+    assert step(skill, clock, 1.0)["head"]["data"] == {"yaw": {"value": 0.0}}
+
+    step(skill, clock, 0.1, events=[speaking(False)])
+    for _ in range(20):
+        assert step(skill, clock, 0.1) == {}
+
+
+def test_a_chosen_gesture_takes_the_head_from_its_talking_motion(configure, clock):
+    skill = configure(IDLE)
+    step(skill, clock, events=[speaking(True)])
+    assert step(skill, clock, 0.1)
+
+    moves = step(skill, clock, 0.2, events=[gesture("nod", clock.t)])
+    assert moves["head"]["data"] == {"pitch": {"value": 30.0}}
+
+    assert step(skill, clock, 0.4)["head"]["data"] == {"pitch": {"value": 0.0}}
+    assert step(skill, clock, 0.4) == {}, "the talking motion does not come back for its last keyframe"
+
+
+def test_talking_motion_leaves_no_rest_and_skips_a_held_head(configure, clock):
+    skill = configure(IDLE)
+    skill.held_modules = {"head"}
+    step(skill, clock, events=[speaking(True)])
+    assert step(skill, clock, 0.5) == {}
+
+    skill.held_modules = set()
+    step(skill, clock, 0.1, events=[speaking(False)])
+    step(skill, clock, 2.5, events=[speaking(True)])
+    assert step(skill, clock, 0.1)["head"]["data"] == {"yaw": {"value": 5.0}}
+    step(skill, clock, 1.0)
+    step(skill, clock, 1.0, events=[speaking(False)])
+
+    assert step(skill, clock, events=[gesture("nod", clock.t)])["head"]["data"] == {"pitch": {"value": 30.0}}

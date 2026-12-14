@@ -165,10 +165,26 @@ def test_an_unknown_gesture_fails_on_the_first_step(gestures):
         skill.control_step(0.05)
 
 
-def test_gesture_tool_spec_offers_the_gestures_for_its_module(gestures):
+def test_gesture_tool_spec_offers_the_described_gestures_for_its_module(gestures):
     assert GestureSkill.tool_spec({"arm": "right_arm"})["parameters"]["properties"]["gesture"]["enum"] == ["wave"]
-    assert GestureSkill.tool_spec({"arm": "head"})["parameters"]["properties"]["gesture"]["enum"] == ["wave", "nod"]
+    assert GestureSkill.tool_spec({"arm": "head"})["parameters"]["properties"]["gesture"]["enum"] == ["wave"]
     assert "Wave hello." in GestureSkill.tool_spec({"arm": "right_arm"})["description"]
+
+
+def test_an_undescribed_gesture_still_plays_by_name(gestures):
+    skill = GestureSkill(params={"arm": "head", "gesture": "nod"})
+    skill.setup()
+    assert skill.control_step(0.05).data["head"]["data"] == {"pitch": {"value": 30.0}}
+
+
+def test_a_gestures_own_speed_wins(bundled_skill_config, gestures):
+    (bundled_skill_config / "gesture.yaml").write_text(
+        GESTURES + "  slow:\n    speed: 0.5\n    keyframes:\n      - {duration_s: 1.0, head: {pitch: 10.0}}\n",
+        encoding="utf-8",
+    )
+    skill = GestureSkill(params={"arm": "head", "gesture": "slow"})
+    skill.setup()
+    assert skill.control_step(0.05).data["head"]["params"] == {"speed": 0.5}
 
 
 def drive_with(held):

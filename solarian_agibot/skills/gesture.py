@@ -28,7 +28,10 @@ class GestureSkill(Skill):
     Each keyframe is a joint move (``MOVE_J``, normalized joint values) of the
     modules it names that this skill was bound to, played by
     :class:`~solarian_agibot.skills.keyframes.KeyframePlayer`. The skill ends
-    after the last keyframe's duration.
+    after the last keyframe's duration. A gesture's ``speed`` overrides the
+    file's. Only gestures with a ``description`` are offered to the agent;
+    the others (variants, the ones body language plays while talking) are
+    played by name.
     """
 
     execution_mode = ExecutionMode.INLINE
@@ -47,11 +50,8 @@ class GestureSkill(Skill):
     @classmethod
     def tool_spec(cls, params: Mapping[str, Any]) -> dict[str, Any]:
         spec = super().tool_spec(params)
-        gestures = cls._gestures(params.get("arm"))
-        listed = "\n".join(
-            f"- {name}: {entry['description']}" if entry.get("description") else f"- {name}"
-            for name, entry in gestures.items()
-        )
+        gestures = {name: entry for name, entry in cls._gestures(params.get("arm")).items() if entry.get("description")}
+        listed = "\n".join(f"- {name}: {entry['description']}" for name, entry in gestures.items())
         spec["description"] = (
             "Make an expressive gesture with the arm while talking; ends when the gesture "
             f"is done. Gestures:\n{listed}"
@@ -82,7 +82,8 @@ class GestureSkill(Skill):
             gestures = self._gestures(self.params.get("arm"))
             if name not in gestures:
                 self.fail(f"no gesture {name!r} for {self.params.get('arm')}; known: {sorted(gestures)}")
-            self._player = KeyframePlayer(gestures[name]["keyframes"], self.commanded_module_names(), self._speed, now)
+            entry = gestures[name]
+            self._player = KeyframePlayer(entry["keyframes"], self.commanded_module_names(), entry.get("speed", self._speed), now)
         if self._player.finished(now):
             self.finish()
             return None
