@@ -287,6 +287,22 @@ gestures:
     assert played in (["right_arm", "left_arm"] * 2, ["left_arm", "right_arm"] * 2)
 
 
+def test_a_gesture_already_playing_is_not_started_on_the_other_arm(configure, clock):
+    """The customer's goodbye and the robot's each choose a wave."""
+    skill = configure("""
+gestures:
+  explain:
+    modules: [right_arm, left_arm]
+    variants: [{gesture: explain, modules: [right_arm]}, {gesture: explain, modules: [left_arm]}]
+""")
+    first = step(skill, clock, events=[gesture("explain", clock.t, during="listening")])
+
+    again = step(skill, clock, 0.1, events=[gesture("explain", clock.t)])
+
+    assert len(first) == 1
+    assert set(again) <= set(first), "the other arm stays still"
+
+
 def test_each_module_rests_its_own_gap(configure, clock):
     skill = configure("""
 gestures:

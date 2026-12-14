@@ -99,7 +99,8 @@ class BodyLanguageSkill(Skill):
         self._random = random.Random()
         #: Chosen gestures not yet started: their event data.
         self._pending: list[dict] = []
-        self._playing: list[KeyframePlayer] = []
+        #: The chosen gestures playing, each with the choice it plays.
+        self._playing: dict[KeyframePlayer, str] = {}
         #: The ``while_speaking`` gestures playing; a chosen gesture takes their modules.
         self._idle: list[KeyframePlayer] = []
         #: When each ``while_speaking`` module starts its next gesture.
@@ -154,7 +155,9 @@ class BodyLanguageSkill(Skill):
                 continue
             self._pending.remove(gesture)
             if now > plays_at + self._max_late_s:
+                logger.info("Body language: %s dropped, %.2f s after its words", gesture["gesture"], now - plays_at)
                 continue
+            logger.info("Body language: %s, %+.2f s from its words", gesture["gesture"], now - plays_at)
             self._start(gesture["gesture"], spec, now, walking)
 
         if self._speaking:
@@ -176,7 +179,7 @@ class BodyLanguageSkill(Skill):
                     self._rest_until[module] = now + self._gap(module)
             moves.update(player.step(now))
             if player.finished(now) or not player.modules:
-                self._playing.remove(player)
+                del self._playing[player]
                 for module in player.modules:
                     self._rest_until[module] = now + self._gap(module)
         if not moves:
@@ -185,6 +188,9 @@ class BodyLanguageSkill(Skill):
 
     def _start(self, choice: str, spec: Mapping[str, Any], now: float, walking: bool) -> None:
         """Play a variant of ``choice`` on its free modules, preferring one that has them all."""
+        # The customer's goodbye and the robot's own each choose a wave; one is enough.
+        if choice in self._playing.values():
+            return
         wanted = set(spec.get("modules") or ())
         #: By label (a variant's gesture and modules): its gesture and free modules.
         options: dict[str, tuple[str, list[str]]] = {}
@@ -212,7 +218,7 @@ class BodyLanguageSkill(Skill):
         for player in self._idle:
             for module in modules:
                 player.release(module)
-        self._playing.append(KeyframePlayer(self._keyframes[name], modules, self._speeds[name], now))
+        self._playing[KeyframePlayer(self._keyframes[name], modules, self._speeds[name], now)] = choice
         for module in modules:
             self._rest_until[module] = math.inf
             self._idle_at.pop(module, None)
