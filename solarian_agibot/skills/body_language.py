@@ -140,6 +140,8 @@ class BodyLanguageSkill(Skill):
                 self._idle_at.clear()
                 for module in self._kept:
                     self._rest_until[module] = now + self._gap(module)
+                # Not on a plain end: a pause in the speaker's audio ends speaking
+                # too, and the gestures still to come go with the words after it.
                 if event.data.get("interrupted"):
                     self._pending = [g for g in self._pending if g.get("while") != "speaking"]
 

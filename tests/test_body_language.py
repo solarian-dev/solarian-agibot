@@ -215,6 +215,14 @@ def test_an_interruption_drops_the_gestures_for_words_not_said(skill, clock):
     assert set(moves) == {"right_arm", "left_arm"}, "a listening gesture is not the robot's words"
 
 
+def test_a_pause_in_the_speech_keeps_the_gestures_for_the_words_after_it(skill, clock):
+    step(skill, clock, events=[speaking(True), gesture("nod", clock.t + 1.0)])
+
+    step(skill, clock, 0.1, events=[speaking(False)])
+
+    assert set(step(skill, clock, 0.9)) == {"head"}
+
+
 VARIANT_GESTURES = GESTURES + """
   point_right:
     keyframes:
