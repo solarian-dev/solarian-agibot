@@ -12,3 +12,7 @@ class AgibotAction(ActionType):
     #: Clear of ``CUSTOM_START`` (a project's own 100, 101, ...) and of
     #: LeKiwi's 150, so a robot carrying both plugins resolves either name.
     SET_VELOCITY = 160
+    #: Command the robot again after a person took it over with its remote
+    #: or app (:attr:`~solarian_agibot.event.AgibotEvent.OPERATOR_TOOK_OVER`).
+    #: Sent to the base module; no ``params``.
+    RESUME_CONTROL = 161
