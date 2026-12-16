@@ -21,7 +21,7 @@ class Buffer:
 
 def twist_of(action, module="base"):
     entry = action.data[module]
-    assert entry["action_type"] == AgibotAction.SET_VELOCITY
+    assert entry["action_type"] == ActionType.SET_VELOCITY
     return np.array([entry["params"][k] for k in ("vx", "vy", "wz")])
 
 

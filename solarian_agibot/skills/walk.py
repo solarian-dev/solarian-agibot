@@ -11,7 +11,6 @@ import numpy as np
 from solarian.core.action import Action, ActionType
 from solarian.core.execution import ExecutionMode
 from solarian.core.skill import Skill
-from solarian_agibot.action import AgibotAction
 
 
 def wrap_angle(angle: float) -> float:
@@ -95,7 +94,7 @@ class WalkSkill(Skill):
         return Action(
             action_type=ActionType.MODULE_ACTION,
             data={self.params["base"]: {
-                "action_type": AgibotAction.SET_VELOCITY,
+                "action_type": ActionType.SET_VELOCITY,
                 "data": {},
                 "params": {"vx": vx, "vy": vy, "wz": wz},
             }},

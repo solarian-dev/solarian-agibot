@@ -8,7 +8,6 @@ from solarian.core.action import ActionType, ModuleAction
 from solarian.core.data import PosData, SpeedData
 from solarian.core.execution import WorkerExit
 from solarian.core.servo import Servo
-from solarian_agibot.action import AgibotAction
 from solarian_agibot.base import AgibotBaseConfig, AgibotBaseModule, body_to_world
 
 
@@ -74,7 +73,7 @@ def make_base(**overrides) -> tuple[Base, FakeBus]:
 
 
 def set_velocity(base, **twist):
-    action = ModuleAction(action_type=AgibotAction.SET_VELOCITY, params=twist)
+    action = ModuleAction(action_type=ActionType.SET_VELOCITY, params=twist)
     return base._dispatch_action(action, time.monotonic())
 
 
@@ -156,7 +155,7 @@ def test_malformed_command_stops(params):
 
 def test_backlog_keeps_only_the_latest_twist():
     base, _ = make_base()
-    actions = [ModuleAction(action_type=AgibotAction.SET_VELOCITY, params={"vx": v}) for v in (0.1, 0.2, 0.3)]
+    actions = [ModuleAction(action_type=ActionType.SET_VELOCITY, params={"vx": v}) for v in (0.1, 0.2, 0.3)]
     assert [a.params["vx"] for a in base._coalesce_actions(actions)] == [0.3]
 
 

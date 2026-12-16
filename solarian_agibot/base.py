@@ -31,7 +31,6 @@ from solarian.core.actuator_module import ActuatorModule
 from solarian.core.configs import ModuleConfig
 from solarian.core.data import PosData, SpeedData
 from solarian.core.execution import WorkerExit
-from solarian_agibot.action import AgibotAction
 
 logger = logging.getLogger("module")
 
@@ -67,12 +66,12 @@ def body_to_world(twist: np.ndarray, yaw: float) -> np.ndarray:
 class AgibotBaseModule(ActuatorModule):
     """A humanoid's walking base.
 
-    Command it with :attr:`AgibotAction.SET_VELOCITY`, the twist in ``params``::
+    Command it with :attr:`ActionType.SET_VELOCITY`, the twist in ``params``::
 
         Action(
             action_type=ActionType.MODULE_ACTION,
             data={"base": {
-                "action_type": AgibotAction.SET_VELOCITY,
+                "action_type": ActionType.SET_VELOCITY,
                 "data": {},
                 "params": {"vx": 0.2, "vy": 0.0, "wz": 0.3},
             }},
@@ -83,7 +82,7 @@ class AgibotBaseModule(ActuatorModule):
     config_class = AgibotBaseConfig
 
     # A backlog of twists is stale the same way a backlog of SERVO_J is.
-    _DRIVE_ACTION_TYPES = ActuatorModule._DRIVE_ACTION_TYPES | {int(AgibotAction.SET_VELOCITY)}
+    _DRIVE_ACTION_TYPES = ActuatorModule._DRIVE_ACTION_TYPES | {int(ActionType.SET_VELOCITY)}
 
     def __init__(self, cfg=None, name=None, observation_buffer=None, action_queue=None):
         super().__init__(cfg, name, observation_buffer, action_queue)
@@ -104,7 +103,7 @@ class AgibotBaseModule(ActuatorModule):
         self._t_last_step = None
 
     # ---- commands -----------------------------------------------------------
-    @action_handler(AgibotAction.SET_VELOCITY)
+    @action_handler(ActionType.SET_VELOCITY)
     def _handle_set_velocity(self, action: ModuleAction, t_now: float) -> bool:
         params = action.params
         try:
