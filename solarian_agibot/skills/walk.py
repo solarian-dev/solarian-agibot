@@ -134,4 +134,14 @@ class WalkSkill(Skill):
         if norm > cfg["speed"]:
             linear *= cfg["speed"] / norm
         wz = float(np.clip(cfg["kp_angular"] * eyaw, -cfg["turn_speed"], cfg["turn_speed"]))
+        # The robot does not step for less than the minimum speeds, so an axis
+        # still off target gets at least them. Within tolerance / sqrt(2) on
+        # both axes the position is within tolerance, so the walk can finish.
+        settled = cfg["position_tolerance_m"] / math.sqrt(2.0)
+        for i, error in enumerate((ex, ey)):
+            linear[i] = 0.0 if abs(error) <= settled else math.copysign(max(abs(linear[i]), cfg["min_speed"]), error)
+        if abs(eyaw) <= math.radians(cfg["angle_tolerance_deg"]):
+            wz = 0.0
+        else:
+            wz = math.copysign(max(abs(wz), cfg["min_turn_speed"]), eyaw)
         return self._twist(float(linear[0]), float(linear[1]), wz)

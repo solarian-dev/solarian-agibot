@@ -7,7 +7,7 @@ import pytest
 from solarian.core.action import ActionType
 from solarian.core.skill import SkillFailed
 from solarian_agibot.action import AgibotAction
-from solarian_agibot.skills import DriveSkill, GestureSkill, WalkSkill
+from solarian_agibot.skills import DriveSkill, GestureSkill, HandOverSkill, WalkSkill
 import solarian_agibot.skills.gesture as gesture_module
 
 
@@ -63,6 +63,21 @@ def test_walk_reaches_a_goal_relative_to_the_starting_pose():
     assert np.array_equal(last, np.zeros(3))
 
 
+class SteppingOdometry(Odometry):
+    """A base that, like the X2, does not move for a twist under 0.2 m/s or 0.1 rad/s."""
+
+    def apply(self, twist, dt):
+        super().apply(np.where(np.abs(twist) >= [0.2, 0.2, 0.1], twist, 0.0), dt)
+
+
+def test_walk_gets_there_on_a_base_that_does_not_step_for_slow_twists():
+    odometry = SteppingOdometry()
+    _, last = walk(odometry, forward_m=0.5, lateral_m=-0.2, turn_deg=20)
+    assert odometry.pose[:2] == pytest.approx([0.5, -0.2], abs=0.03)
+    assert math.degrees(odometry.pose[2]) == pytest.approx(20, abs=3)
+    assert np.array_equal(last, np.zeros(3))
+
+
 def test_walk_turns_the_short_way_across_pi():
     odometry = Odometry(yaw=math.radians(170))
     walk(odometry, turn_deg=30)
@@ -105,6 +120,15 @@ def test_walk_tool_spec_bounds_its_parameters():
 
 def test_walk_writes_only_the_base():
     assert WalkSkill(params={"base": "base", "camera": "head_camera"}).commanded_module_names() == {"base"}
+
+
+def test_hand_over_sends_one_hand_over_to_the_base_and_finishes():
+    skill = HandOverSkill(params={"base": "base"})
+    action = skill.control_step(0.05)
+
+    assert skill.finished
+    assert action.data["base"]["action_type"] == AgibotAction.HAND_OVER
+    assert skill.commanded_module_names() == {"base"}
 
 
 GESTURES = """

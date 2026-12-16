@@ -7,8 +7,13 @@ frequency: 20
 max_distance_m: 1.5
 max_turn_deg: 180.0
 # Cruise speeds, m/s and rad/s. The base's own limits cap them again.
-speed: 0.25
-turn_speed: 0.5
+speed: 0.4
+turn_speed: 0.8
+# Slowest the robot steps for, m/s on each of forward and sideways, and
+# rad/s: the X2 shifts its weight for less but does not step. An axis still
+# off target never gets less, so a diagonal can go a little over speed.
+min_speed: 0.2
+min_turn_speed: 0.1
 # Done when this close to the goal.
 position_tolerance_m: 0.03
 angle_tolerance_deg: 3.0

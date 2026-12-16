@@ -22,13 +22,16 @@ points declared in `pyproject.toml`. Import the classes it provides directly,
 for example:
 
 ```python
-from solarian_agibot.skills import BodyLanguageSkill, DriveSkill, GestureSkill, WalkSkill
+from solarian_agibot.skills import BodyLanguageSkill, DriveSkill, GestureSkill, HandOverSkill, WalkSkill
 ```
 
 ## Skills
 
 - `WalkSkill` walks the base a bounded distance and turn, then stops.
 - `DriveSkill` walks it from held keys (w/s, a/d, q/e) until stopped.
+- `HandOverSkill` hands the robot to its remote and app
+  (`AgibotAction.HAND_OVER`): Solarian stops moving it and leaves it
+  standing. As an agent tool, staff with only the app ask for it by voice.
 - `GestureSkill` plays timed joint keyframes (`conf/skills/gesture.yaml`) on
   the modules it is bound to. Gestures with a `description` are offered to
   the agent; the rest are played by name.

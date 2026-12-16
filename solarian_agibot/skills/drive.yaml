@@ -3,7 +3,8 @@
 
 frequency: 20
 # Twist a held key asks for: m/s forward and sideways, rad/s turning. The
-# base's own limits cap them again.
-forward_speed: 0.3
-lateral_speed: 0.15
-turn_speed: 0.5
+# base's own limits cap them again. The X2 does not step cleanly under
+# 0.2 m/s (forward or sideways) or 0.1 rad/s, and wobbles near them.
+forward_speed: 0.5
+lateral_speed: 0.35
+turn_speed: 0.8

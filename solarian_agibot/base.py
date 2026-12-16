@@ -43,15 +43,15 @@ class AgibotBaseConfig(ModuleConfig):
     """Walking limits. Defaults sit well inside what the X2's controller accepts."""
 
     #: m/s, forward (negative is backward).
-    max_forward_speed: float = 0.4
+    max_forward_speed: float = 0.6
     #: m/s, sideways.
-    max_lateral_speed: float = 0.2
+    max_lateral_speed: float = 0.4
     #: rad/s.
-    max_angular_speed: float = 0.6
+    max_angular_speed: float = 1.0
     #: m/s^2 and rad/s^2. A step change in twist would make the balance
-    #: controller lurch.
-    max_linear_accel: float = 0.5
-    max_angular_accel: float = 1.5
+    #: controller lurch; a slow ramp lingers where it does not step cleanly.
+    max_linear_accel: float = 1.0
+    max_angular_accel: float = 3.0
     #: Seconds without a ``SET_VELOCITY`` before the base stops. A teleop or
     #: skill streams the command; one that stalls must not leave it walking.
     command_timeout_s: float = 0.3

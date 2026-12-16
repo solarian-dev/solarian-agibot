@@ -16,3 +16,9 @@ class AgibotAction(ActionType):
     #: or app (:attr:`~solarian_agibot.event.AgibotEvent.OPERATOR_TOOK_OVER`).
     #: Sent to the base module; no ``params``.
     RESUME_CONTROL = 161
+    #: Hand the robot to its remote and app: stop moving it and leave it in
+    #: stable stand, as when a person takes it over
+    #: (:attr:`~solarian_agibot.event.AgibotEvent.OPERATOR_TOOK_OVER` with
+    #: ``by="hand_over"``). It comes back as from a takeover. Sent to the base
+    #: module; no ``params``.
+    HAND_OVER = 162
