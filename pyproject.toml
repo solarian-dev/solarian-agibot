@@ -1,6 +1,6 @@
 [project]
 name = "solarian-agibot"
-version = "0.1.0"
+version = "0.2.0"
 description = "What the Agibot humanoids (X2, A3) share in Solarian: the walking base, walk, gesture and body-language skills"
 authors = [
     {name = "Raul Garreta", email = "raul@solarian.dev"}
@@ -10,8 +10,8 @@ license = {text = "Apache-2.0"}
 classifiers = ["License :: OSI Approved :: Apache Software License"]
 requires-python = ">=3.10"
 dependencies = [
-    "solarian>=0.10.0",
-    "solarian-voice>=0.1.0",
+    "solarian>=0.11.0",
+    "solarian-voice>=0.2.0",
     "numpy",
 ]
 
