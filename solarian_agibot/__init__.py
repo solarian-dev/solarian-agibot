@@ -9,4 +9,4 @@ themselves (joints, models, buses) are in solarian-agibot-x2 and
 solarian-agibot-a3.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"

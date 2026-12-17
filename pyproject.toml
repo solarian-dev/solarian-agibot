@@ -1,6 +1,6 @@
 [project]
 name = "solarian-agibot"
-version = "0.2.0"
+version = "0.2.1"
 description = "What the Agibot humanoids (X2, A3) share in Solarian: the walking base, walk, gesture and body-language skills"
 authors = [
     {name = "Raul Garreta", email = "raul@solarian.dev"}
