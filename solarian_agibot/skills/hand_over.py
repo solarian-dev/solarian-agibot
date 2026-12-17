@@ -1,4 +1,4 @@
-"""Hand the robot to its remote and app."""
+"""Hand the robot to its app (app mode)."""
 
 from __future__ import annotations
 
