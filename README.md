@@ -34,8 +34,11 @@ from solarian_agibot.skills import BodyLanguageSkill, DriveSkill, GestureSkill, 
   stands still for a while. As an agent tool, staff with only the app ask
   for it by voice.
 - `GestureSkill` plays timed joint keyframes (`conf/skills/gesture.yaml`) on
-  the modules it is bound to. Gestures with a `description` are offered to
-  the agent; the rest are played by name.
+  the modules it is bound to, on the robot. Gestures with a `description`
+  are offered to the agent; the rest are played by name. A module listed
+  in `streamed` follows one smooth path through its keyframes, from where
+  it stands, instead of a joint move per keyframe, and `follow_through_s`
+  lets joints such as the elbow and wrist trail the shoulder.
 - `BodyLanguageSkill` plays the gestures solarian-voice's live engine
   chooses, with `GestureSkill`'s keyframes, timed to the words they go
   with. It runs on the robot and claims no module: it leaves out any

@@ -91,11 +91,17 @@ class BodyLanguageSkill(Skill):
         for name, entry in (gesture_cfg.get("gestures") or {}).items():
             self._keyframes[name] = entry["keyframes"]
             self._speeds[name] = entry.get("speed", gesture_cfg.get("speed"))
+        self._streamed = gesture_cfg.get("streamed") or ()
+        self._follow_through_s = gesture_cfg.get("follow_through_s") or {}
         idle = cfg["while_speaking"]
         self._idle_modules = list(idle.get("modules") or ())
         self._idle_gestures = [name for name in idle.get("gestures") or () if name in self._keyframes]
-        low, high = idle["interval_s"]
-        self._idle_interval = (float(low), float(high))
+        interval_s = idle["interval_s"]
+        #: Seconds between one module's talking gestures (a random value between the two), by module.
+        self._idle_interval: dict[str, tuple[float, float]] = {
+            module: tuple(float(s) for s in (interval_s[module] if isinstance(interval_s, Mapping) else interval_s))
+            for module in self._idle_modules
+        }
         self._random = random.Random()
         #: Chosen gestures not yet started: their event data.
         self._pending: list[dict] = []
@@ -220,7 +226,7 @@ class BodyLanguageSkill(Skill):
         for player in self._idle:
             for module in modules:
                 player.release(module)
-        self._playing[KeyframePlayer(self._keyframes[name], modules, self._speeds[name], now)] = choice
+        self._playing[self._player(name, modules, now)] = choice
         for module in modules:
             self._rest_until[module] = math.inf
             self._idle_at.pop(module, None)
@@ -230,14 +236,20 @@ class BodyLanguageSkill(Skill):
         for module in self._idle_modules:
             if any(module in player.modules for player in self._idle) or not self._free(module, now, walking):
                 continue
-            at = self._idle_at.setdefault(module, now + self._random.uniform(*self._idle_interval))
+            at = self._idle_at.setdefault(module, now + self._random.uniform(*self._idle_interval[module]))
             if now < at:
                 continue
             del self._idle_at[module]
             names = [name for name in self._idle_gestures if any(module in frame for frame in self._keyframes[name])]
             name = self._pick(module, names)
             if name is not None:
-                self._idle.append(KeyframePlayer(self._keyframes[name], [module], self._speeds[name], now))
+                self._idle.append(self._player(name, [module], now))
+
+    def _player(self, name: str, modules: list[str], now: float) -> KeyframePlayer:
+        return KeyframePlayer(
+            self._keyframes[name], modules, self._speeds[name], now,
+            streamed=self._streamed, follow_through_s=self._follow_through_s, observations=self.observations,
+        )
 
     def _pick(self, key: str, names: list[str]) -> str | None:
         """One of ``names`` at random, not the one last played for ``key`` when there is a choice."""

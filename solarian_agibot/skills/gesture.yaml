@@ -10,4 +10,14 @@ frequency: 20
 # A gesture with a `description` is offered to the agent; one without (a
 # variant, or one body language plays while talking) is only played by name.
 speed: 1.5
+# Modules that follow one smooth path through their keyframes, streamed as
+# SERVO_J at `frequency`, instead of a joint move per keyframe. The path
+# starts from where the module stands, reaches each keyframe when the next
+# one for it is sent, and passes through without stopping. `speed` does not
+# apply to it: time its keyframes within the module's max_joint_speed.
+# Empty: joint moves only.
+streamed: []
+# Seconds a joint trails along a streamed path, by joint name, e.g.
+# {elbow: 0.05, wrist_roll: 0.1}: the hand following the arm.
+follow_through_s: {}
 gestures: {}

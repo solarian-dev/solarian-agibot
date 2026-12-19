@@ -201,6 +201,30 @@ def test_an_undescribed_gesture_still_plays_by_name(gestures):
     assert skill.control_step(0.05).data["head"]["data"] == {"pitch": {"value": 30.0}}
 
 
+def test_gestures_run_on_the_robot():
+    assert GestureSkill.execution_place.value == "robot"
+    assert GestureSkill.execution_mode.value == "thread"
+
+
+def test_a_streamed_arm_follows_a_path_from_where_it_stands(bundled_skill_config, gestures):
+    (bundled_skill_config / "gesture.yaml").write_text(
+        GESTURES + "streamed: [right_arm]\nfollow_through_s: {elbow: 0.1}\n", encoding="utf-8",
+    )
+    arm = Buffer({"elbow": SimpleNamespace(value=0.0)})
+    skill = GestureSkill(observations={"right_arm": arm}, params={"arm": "right_arm", "gesture": "wave"})
+    skill.setup()
+
+    first = skill.control_step(0.05).data["right_arm"]
+    assert first["action_type"] == ActionType.SERVO_J
+    assert first["data"] == {"elbow": {"value": 0.0}}
+    gestures.t += 1.0
+    assert skill.control_step(0.05).data["right_arm"]["data"]["elbow"]["value"] > -50.0, "the elbow trails"
+    gestures.t += 0.65
+    assert skill.control_step(0.05).data["right_arm"]["data"] == {"elbow": {"value": pytest.approx(-20.0)}}
+    skill.control_step(0.05)
+    assert skill.finished
+
+
 def test_a_gestures_own_speed_wins(bundled_skill_config, gestures):
     (bundled_skill_config / "gesture.yaml").write_text(
         GESTURES + "  slow:\n    speed: 0.5\n    keyframes:\n      - {duration_s: 1.0, head: {pitch: 10.0}}\n",

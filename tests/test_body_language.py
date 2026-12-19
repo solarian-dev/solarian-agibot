@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 
 import pytest
+from solarian.core.action import ActionType
 from solarian.core.event import Event
 from solarian_voice import VoiceEvent
 
@@ -359,6 +360,33 @@ def test_a_chosen_gesture_takes_the_head_from_its_talking_motion(configure, cloc
 
     assert step(skill, clock, 0.4)["head"]["data"] == {"pitch": {"value": 0.0}}
     assert step(skill, clock, 0.4) == {}, "the talking motion does not come back for its last keyframe"
+
+
+def test_each_module_waits_its_own_interval_between_talking_motions(configure, clock):
+    skill = configure("""
+gestures:
+  nod: {modules: [head]}
+while_speaking: {modules: [head, right_arm], gestures: [talk, point_right], interval_s: {head: [0.1, 0.1], right_arm: [1.5, 1.5]}}
+""")
+    step(skill, clock, events=[speaking(True)])
+
+    assert set(step(skill, clock, 0.1)) == {"head"}
+    assert "right_arm" not in step(skill, clock, 1.0)
+    assert "right_arm" in step(skill, clock, 0.5)
+
+
+def test_a_streamed_arm_follows_a_path_from_where_it_stands(bundled_skill_config, clock):
+    (bundled_skill_config / "gesture.yaml").write_text(GESTURES + "streamed: [right_arm, left_arm]\n", encoding="utf-8")
+    skill = build()
+    skill.observations["right_arm"] = SimpleNamespace(latest=lambda: {"elbow": SimpleNamespace(value=0.0)})
+
+    moves = step(skill, clock, events=[gesture("explain", clock.t + 0.5)])
+
+    assert moves["right_arm"]["action_type"] == ActionType.SERVO_J
+    assert moves["left_arm"]["action_type"] == ActionType.MOVE_J
+    assert moves["right_arm"]["data"] == {"elbow": {"value": 0.0}}
+    assert moves["left_arm"]["data"] == {"elbow": {"value": -10.0}}, "no reading: joint moves"
+    assert step(skill, clock, 1.0)["right_arm"]["data"]["elbow"]["value"] == pytest.approx(-10.0)
 
 
 def test_talking_motion_leaves_no_rest_and_skips_a_held_head(configure, clock):

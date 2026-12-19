@@ -30,8 +30,9 @@ gap_s: 2.0
 
 # Small gestures the modules listed here play while the robot talks and
 # nothing else moves them, one every interval_s (seconds, a random value
-# between the two). A gesture the voice chooses takes the module at once.
-# Empty modules: off.
+# between the two; a mapping gives each module its own, e.g.
+# {head: [0.3, 1.2], right_arm: [2.0, 4.0]}). A gesture the voice chooses
+# takes the module at once. Empty modules: off.
 while_speaking:
     modules: []
     gestures: []
