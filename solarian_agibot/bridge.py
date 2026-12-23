@@ -209,6 +209,15 @@ def integrate_odometry(pose: np.ndarray, twist: np.ndarray, dt: float) -> np.nda
     ])
 
 
+#: m/s^2 (forward, lateral) and rad/s^2 a stop slows the walk down at.
+STOP_DECEL = np.array([1.0, 1.0, 3.0])
+
+
+def slow_down(twist: np.ndarray, dt: float) -> np.ndarray:
+    """``twist`` after braking for ``dt`` s, down to zero."""
+    return twist - np.clip(twist, -STOP_DECEL * dt, STOP_DECEL * dt)
+
+
 class TwistStream:
     """When a bridge publishes the walking twist, and which.
 

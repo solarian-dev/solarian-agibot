@@ -9,7 +9,7 @@ from solarian.core.servo import Servo
 from solarian_agibot.action import AgibotAction
 from solarian_agibot.base import AgibotBaseConfig, AgibotBaseModule
 from solarian_agibot.event import AgibotEvent
-from solarian_agibot.operator import OperatorEvents, OperatorWatch
+from solarian_agibot.operator import STOP_REFUSED, STOP_UNCONFIRMED, STOPPED, OperatorEvents, OperatorWatch, StopOutcome
 
 
 # ---- OperatorWatch ------------------------------------------------------------
@@ -90,10 +90,16 @@ class Bridge:
     def __init__(self):
         self.operator: str | None = None
         self.resumed = 0
+        self.stops: list[bool] = []
+        self.stop_outcome = None
 
     def resume(self):
         self.resumed += 1
         self.operator = None
+
+    def stop_motion(self, full_body):
+        self.stops.append(full_body)
+        self.operator, self.stop_outcome = STOPPED, None
 
 
 class Axis(Servo):
@@ -179,3 +185,80 @@ def test_without_the_robots_bridge_nothing_is_reported(base, bus):
 
     assert base.bridge() is None
     assert base.events == []
+
+
+# ---- STOP_MOTION --------------------------------------------------------------
+def stop(base):
+    return base._dispatch_action(ModuleAction(action_type=AgibotAction.STOP_MOTION), time.monotonic())
+
+
+def test_a_stop_replaces_whoever_had_the_robot():
+    watch = OperatorWatch("A3", "MOTION")
+    watch.yield_to("rc", "rc took walking")
+    watch.stop()
+    assert watch.operator == STOPPED
+    assert not watch.yield_to("rc", "rc took walking"), "it stays stopped"
+
+
+def test_each_stop_is_reported_once_its_outcome_is_known(base):
+    bridge = Bridge()
+    connect(base, RobotBus(bridge))
+
+    assert stop(base) is True
+    base.control_step()
+    assert bridge.stops == [False], "full-body motions are not cut unless the config says so"
+    assert base.events == [(AgibotEvent.OPERATOR_TOOK_OVER, {"by": STOPPED})]
+
+    bridge.stop_outcome = StopOutcome(False, STOP_REFUSED)
+    base.control_step()
+    base.control_step()
+    assert base.events[1:] == [(AgibotEvent.MOTION_STOPPED, {"standing": False, "reason": STOP_REFUSED})]
+
+    stop(base)
+    bridge.stop_outcome = StopOutcome(True)
+    base.control_step()
+    assert base.events[2:] == [(AgibotEvent.MOTION_STOPPED, {"standing": True, "reason": ""})]
+
+
+def test_the_config_lets_a_stop_cut_full_body_motions(base):
+    bridge = Bridge()
+    connect(base, RobotBus(bridge))
+    base.cfg.stop_full_body_motion = True
+    stop(base)
+    assert bridge.stops == [True]
+
+
+def test_a_stop_resumed_before_it_ended_reports_no_outcome(base):
+    bridge = Bridge()
+    connect(base, RobotBus(bridge))
+    stop(base)
+    base.control_step()
+    resume(base)
+    bridge.stop_outcome = StopOutcome(True)
+    base.control_step()
+    assert [event for event, _ in base.events] == [AgibotEvent.OPERATOR_TOOK_OVER, AgibotEvent.CONTROL_RESUMED]
+
+
+def test_in_sim_a_stop_holds_the_base_until_it_is_resumed(base):
+    walk = ModuleAction(action_type=AgibotAction.SET_VELOCITY, params={"vx": 0.3})
+    base._dispatch_action(walk, time.monotonic())
+    stop(base)
+    base._dispatch_action(walk, time.monotonic())
+    base.control_step()
+    assert not base.target_twist.any(), "a walk asked while stopped is not walked"
+    assert base.events == [
+        (AgibotEvent.OPERATOR_TOOK_OVER, {"by": STOPPED}),
+        (AgibotEvent.MOTION_STOPPED, {"standing": True, "reason": ""}),
+    ]
+
+    resume(base)
+    base._dispatch_action(walk, time.monotonic())
+    base.control_step()
+    assert base.events[-1] == (AgibotEvent.CONTROL_RESUMED, {})
+    assert base.target_twist[0] == pytest.approx(0.3)
+
+
+def test_a_disconnected_robot_is_never_said_to_stand(base):
+    connect(base, RobotBus(Bridge(), is_connected=False))
+    stop(base)
+    assert base.events == [(AgibotEvent.MOTION_STOPPED, {"standing": False, "reason": STOP_UNCONFIRMED})]

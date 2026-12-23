@@ -42,6 +42,17 @@ each robot plugin seeds) is in
 words) is in [solarian-voice](https://github.com/solarian-dev/solarian-voice).
 `solarian_agibot.skills` still re-exports both.
 
+## Stopping the robot
+
+`AgibotAction.STOP_MOTION` to the base module stops the robot whoever moves it
+(Solarian, its remote or app, a motion of its own) and keeps it standing still
+until `RESUME_CONTROL` or `HAND_OVER`. The base answers each one with
+`AgibotEvent.MOTION_STOPPED`: `standing` is whether the robot was seen standing
+still, and `reason` why not (`solarian_agibot.operator`). Say it stopped only
+then. `stop_full_body_motion` in the base's config, off by default, lets it cut
+a full-body motion too; turn it on only for a robot tested to stay on its feet.
+It is not an emergency stop. Each robot plugin's README says what it does there.
+
 ## Robot plumbing
 
 What a robot plugin builds its modules on, the same on every Agibot robot:

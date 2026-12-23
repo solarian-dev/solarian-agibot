@@ -54,6 +54,11 @@ class AgibotBaseConfig(ModuleConfig):
     #: Seconds without a ``SET_VELOCITY`` before the base stops. A teleop or
     #: skill streams the command; one that stalls must not leave it walking.
     command_timeout_s: float = 0.3
+    #: Whether ``AgibotAction.STOP_MOTION`` also cuts a full-body motion the
+    #: robot plays (a LinkCraft dance). Agibot documents no way to do it that
+    #: is sure to end standing, so turn it on only for a robot tested, on a
+    #: support frame, to stay on its feet; off, the motion plays to its end.
+    stop_full_body_motion: bool = False
 
 
 def body_to_world(twist: np.ndarray, yaw: float) -> np.ndarray:

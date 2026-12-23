@@ -20,3 +20,9 @@ class AgibotAction(ActionType):
     #: ``by="hand_over"``). It comes back as from a takeover. Sent to the base
     #: module; no ``params``.
     HAND_OVER = 162
+    #: Stop moving, whoever is moving the robot (Solarian, its remote or app, a
+    #: motion it plays), and stay standing still until ``RESUME_CONTROL`` or
+    #: ``HAND_OVER``. Never relaxes the robot. It answers with
+    #: :attr:`~solarian_agibot.event.AgibotEvent.MOTION_STOPPED`. Not an
+    #: emergency stop. Sent to the base module; no ``params``.
+    STOP_MOTION = 163
