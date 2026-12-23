@@ -7,6 +7,15 @@ and its events (a person
 taking the robot over), and the walk and gesture skills. The robots
 themselves (joints, models, buses) are in solarian-agibot-x2 and
 solarian-agibot-a3.
+
+Under a robot plugin's modules: ``ros`` (the shared node, its executor from
+the deployment's ``agibot_ros_executor``, QoS, re-sent service calls),
+``bridge`` (one bridge and one robot lock per process, the periodic thread,
+smoothing, odometry), ``bus`` and ``actuator`` (joints normalized from the
+model's limits), ``operator`` (a person taking the robot over and handing it
+back), ``audio`` and ``echo`` (the speaker stream, the capture process, echo
+cancellation) and ``camera`` (the latest frame). The A3 plugin builds on them;
+the X2 plugin still has its own copy, and a fix to one may apply to the other.
 """
 
-__version__ = "0.2.1"
+__version__ = "0.3.0"

@@ -50,6 +50,41 @@ from solarian_agibot.skills import BodyLanguageSkill, DriveSkill, GestureSkill, 
   as the head move by themselves while the robot talks; a chosen gesture
   takes them over at once.
 
+## Robot plumbing
+
+What a robot plugin builds its modules on, the same on every Agibot robot:
+
+- `solarian_agibot.ros`: the process's one ROS 2 node, spun on a thread of
+  its own, plus QoS profiles and service calls re-sent until answered.
+  `rclpy` is imported only there and only when a node is needed, so the sim
+  and the tests run without ROS.
+- `solarian_agibot.bridge`: `PeriodicBridge` (a step every 20 ms on a
+  thread), `BridgeRegistry` (one bridge per transport for every bus, and a
+  file lock that refuses a second process), and the target smoothing, the
+  odometry and `TwistStream`.
+- `solarian_agibot.bus` and `solarian_agibot.actuator`: `AgibotBus`,
+  `AgibotJoint` and `AgibotBaseAxis`, joints normalized onto the model's
+  limits.
+- `solarian_agibot.operator`: who has the robot, Solarian or a person, and
+  the events when that changes.
+- `solarian_agibot.audio` and `solarian_agibot.echo`: the speaker stream, the
+  capture process and the echo cancellers (WebRTC, with the `aec` extra, or
+  LocalVQE).
+- `solarian_agibot.camera`: `LatestFrame`, a camera stream's latest frame.
+
+The deployment picks the executor that spins the ROS node:
+
+```yaml
+# conf/deployment/<name>.yaml
+agibot_ros_executor: events  # or single, the default
+```
+
+`single` is rclpy's `SingleThreadedExecutor`. `events` is its experimental
+`EventsExecutor`, from ROS 2 Jazzy on (the A3, not the X2's Humble), whose
+wait loop runs in C++: on the A3 it spun the same messages for 18 % of a core
+instead of 47 %, which is time the rest of the robot process waits for
+Python's GIL.
+
 ## Development
 
 Add new component types to this plugin with:

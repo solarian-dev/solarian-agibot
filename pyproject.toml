@@ -1,7 +1,7 @@
 [project]
 name = "solarian-agibot"
-version = "0.2.1"
-description = "What the Agibot humanoids (X2, A3) share in Solarian: the walking base, walk, gesture and body-language skills"
+version = "0.3.0"
+description = "What the Agibot humanoids (X2, A3) share in Solarian: the walking base, the skills, and the ROS, bridge, audio and camera plumbing under a robot plugin's modules"
 authors = [
     {name = "Raul Garreta", email = "raul@solarian.dev"}
 ]
@@ -13,7 +13,14 @@ dependencies = [
     "solarian>=0.11.0",
     "solarian-voice>=0.2.0",
     "numpy",
+    "pydantic>=2",
 ]
+
+[project.optional-dependencies]
+# WebRTC's echo cancellation for a robot's raw microphones (solarian_agibot.echo).
+aec = ["livekit>=1.3,<2"]
+# solarian[sim] brings MuJoCo, which mjcf_joint_limits reads models with.
+dev = ["pytest", "solarian[sim]", "livekit>=1.3,<2"]
 
 [build-system]
 requires = ["setuptools>=61.0"]
