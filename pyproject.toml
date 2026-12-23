@@ -1,6 +1,6 @@
 [project]
 name = "solarian-agibot"
-version = "0.3.0"
+version = "0.4.0"
 description = "What the Agibot humanoids (X2, A3) share in Solarian: the walking base, the skills, and the ROS, bridge, audio and camera plumbing under a robot plugin's modules"
 authors = [
     {name = "Raul Garreta", email = "raul@solarian.dev"}
@@ -11,7 +11,8 @@ classifiers = ["License :: OSI Approved :: Apache Software License"]
 requires-python = ">=3.10"
 dependencies = [
     "solarian>=0.11.0",
-    "solarian-voice>=0.2.0",
+    "solarian-move>=0.2.0",
+    "solarian-voice>=0.3.0",
     "numpy",
     "pydantic>=2",
 ]
@@ -39,5 +40,3 @@ solarian_agibot = ["skills/*.yaml", "agent/*.md", "agent/skills/*/*"]
 [project.entry-points."solarian.skills"]
 drive = "solarian_agibot.skills.drive:DriveSkill"
 walk = "solarian_agibot.skills.walk:WalkSkill"
-gesture = "solarian_agibot.skills.gesture:GestureSkill"
-body_language = "solarian_agibot.skills.body_language:BodyLanguageSkill"

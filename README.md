@@ -22,7 +22,7 @@ points declared in `pyproject.toml`. Import the classes it provides directly,
 for example:
 
 ```python
-from solarian_agibot.skills import BodyLanguageSkill, DriveSkill, GestureSkill, HandOverSkill, WalkSkill
+from solarian_agibot.skills import DriveSkill, HandOverSkill, WalkSkill
 ```
 
 ## Skills
@@ -33,22 +33,14 @@ from solarian_agibot.skills import BodyLanguageSkill, DriveSkill, GestureSkill, 
   app mode): Solarian stops moving it and leaves it standing until it
   stands still for a while. As an agent tool, staff with only the app ask
   for it by voice.
-- `GestureSkill` plays timed joint keyframes (`conf/skills/gesture.yaml`) on
-  the modules it is bound to, on the robot. Gestures with a `description`
-  are offered to the agent; the rest are played by name. A module listed
-  in `streamed` follows one smooth path through its keyframes, from where
-  it stands, instead of a joint move per keyframe, and `follow_through_s`
-  lets joints such as the elbow and wrist trail the shoulder.
-- `BodyLanguageSkill` plays the gestures solarian-voice's live engine
-  chooses, with `GestureSkill`'s keyframes, timed to the words they go
-  with. It runs on the robot and claims no module: it leaves out any
-  module another skill holds, and the arms while the base walks. A pose
-  that ends while the robot talks stays until the robot stops talking.
-  `conf/skills/body_language.yaml` maps each gesture to its modules and
-  says how early it starts. A gesture may name `variants`, played at
-  random and never twice in a row, and `while_speaking` lets modules such
-  as the head move by themselves while the robot talks; a chosen gesture
-  takes them over at once.
+
+Gestures and body language work on any robot, so they live elsewhere:
+`GestureSkill` (timed joint keyframes from `conf/skills/gesture.yaml`, which
+each robot plugin seeds) is in
+[solarian-move](https://github.com/solarian-dev/solarian-move), and
+`BodyLanguageSkill` (the gestures the live voice chooses, timed to its
+words) is in [solarian-voice](https://github.com/solarian-dev/solarian-voice).
+`solarian_agibot.skills` still re-exports both.
 
 ## Robot plumbing
 
